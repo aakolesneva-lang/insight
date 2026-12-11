@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контекст ЛПР — Сбер AI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/index.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/600.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/700.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/800.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        sber: {
+                            green: '#21A038',
+                            dark: '#0A0C10',
+                            darker: '#06080B',
+                            card: '#111418',
+                            cardHover: '#161A20',
+                            border: '#1F242B',
+                            muted: '#8A92A1',
+                            accent: '#2ED573',
+                            gradient1: '#21A038',
+                            gradient2: '#0FA968',
+                            gradient3: '#147C3E',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+        
+        body {
+            background: #06080B;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(33, 160, 56, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(46, 213, 115, 0.05) 0%, transparent 40%);
+        }
+        
+        .sber-gradient {
+            background: linear-gradient(135deg, #21A038 0%, #0FA968 50%, #147C3E 100%);
+        }
+        
+        .sber-gradient-text {
+            background: linear-gradient(135deg, #2ED573 0%, #21A038 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .sber-glow {
+            box-shadow: 0 0 40px rgba(33, 160, 56, 0.15), 0 0 80px rgba(33, 160, 56, 0.05);
+        }
+        
+        .sber-card {
+            background: linear-gradient(145deg, rgba(22, 26, 32, 0.8), rgba(17, 20, 24, 0.9));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(31, 36, 43, 0.8);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sber-card:hover {
+            border-color: rgba(33, 160, 56, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .event-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .event-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #21A038, #0FA968);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .event-card:hover::before { opacity: 1; }
+        
+        .event-card.active::before { opacity: 1; }
+        .event-card.active {
+            background: linear-gradient(145deg, rgba(33, 160, 56, 0.08), rgba(17, 20, 24, 0.9));
+            border-color: rgba(33, 160, 56, 0.5);
+        }
+        
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(33, 160, 56, 0.5); }
+            70% { box-shadow: 0 0 0 12px rgba(33, 160, 56, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(33, 160, 56, 0); }
+        }
+        
+        .pulse-ring { animation: pulse-ring 2s infinite; }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide-in { animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        
+        .connection-line {
+            stroke-dasharray: 4 4;
+            animation: dash 30s linear infinite;
+        }
+        
+        @keyframes dash { to { stroke-dashoffset: -1000; } }
+        
+        .graph-node { transition: all 0.3s ease; cursor: pointer; }
+        .graph-node:hover { filter: brightness(1.3); }
+        
+        .modal-backdrop {
+            background: rgba(6, 8, 11, 0.85);
+            backdrop-filter: blur(12px);
+        }
+        
+        .step-indicator { transition: all 0.3s ease; }
+        .step-indicator.active {
+            background: linear-gradient(135deg, #21A038, #0FA968);
+            color: white;
+            box-shadow: 0 0 20px rgba(33, 160, 56, 0.4);
+        }
+        .step-indicator.completed {
+            background: linear-gradient(135deg, #0FA968, #147C3E);
+            color: white;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1F242B; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2A313A; }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #21A038 0%, #0FA968 100%);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 8px 24px rgba(33, 160, 56, 0.3);
+            transform: translateY(-1px);
+        }
+        .btn-primary:active { transform: translateY(0); }
+        
+        .btn-secondary {
+            background: rgba(31, 36, 43, 0.6);
+            border: 1px solid rgba(31, 36, 43, 0.8);
+            transition: all 0.3s;
+        }
+        .btn-secondary:hover {
+            background: rgba(33, 160, 56, 0.1);
+            border-color: rgba(33, 160, 56, 0.4);
+        }
+        
+        .insight-card {
+            background: linear-gradient(135deg, rgba(33, 160, 56, 0.08), rgba(46, 213, 115, 0.03));
+            border: 1px solid rgba(33, 160, 56, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .insight-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(33, 160, 56, 0.1) 0%, transparent 60%);
+            animation: rotate 10s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .emoji-badge {
+            font-size: 20px;
+            line-height: 1;
+        }
+        
+        .tag {
+            background: rgba(33, 160, 56, 0.1);
+            border: 1px solid rgba(33, 160, 56, 0.2);
+            color: #2ED573;
+        }
+        
+        .metric-up { color: #2ED573; }
+        .metric-down { color: #FF5757; }
+        .metric-warn { color: #FFB84D; }
+        
+        .scroll-smooth { scroll-behavior: smooth; }
+        
+        .sber-logo {
+            background: linear-gradient(135deg, #21A038 0%, #0FA968 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+    </style>
+</head>
+<body class="text-gray-100">
+    <div class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="border-b border-sber-border bg-sber-darker/80 backdrop-blur-xl sticky top-0 z-40">
+            <div class="px-6 py-3.5 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-9 h-9 sber-gradient rounded-xl flex items-center justify-center sber-glow">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold tracking-tight">Контекст<span class="sber-logo"> AI</span></div>
+                            <div class="text-[10px] text-sber-muted -mt-0.5 tracking-wide uppercase">by Сбер</div>
+                        </div>
+                    </div>
+                    <div class="h-6 w-px bg-sber-border mx-2"></div>
+                    <nav class="flex items-center space-x-1">
+                        <button class="px-3 py-1.5 text-sm text-sber-muted hover:text-white rounded-lg hover:bg-sber-card transition-colors">Обзор</button>
+                        <button class="px-3 py-1.5 text-sm text-white bg-sber-card rounded-lg">События</button>
+                        <button class="px-3 py-1.5 text-sm text-sber-muted hover:text-white rounded-lg hover:bg-sber-card transition-colors">Граф</button>
+                    </nav>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="demoBtn" class="btn-secondary text-sm font-medium py-2 px-3.5 rounded-xl flex items-center">
+                        <svg class="w-4 h-4 mr-1.5 text-sber-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Демо
+                    </button>
+                    <button id="guideBtn" class="btn-secondary text-sm font-medium py-2 px-3.5 rounded-xl flex items-center">
+                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Гайд
+                    </button>
+                    <button id="analyticsBtn" class="btn-secondary text-sm font-medium py-2 px-3.5 rounded-xl flex items-center">
+                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        Аналитика
+                    </button>
+                    <div class="h-6 w-px bg-sber-border mx-1"></div>
+                    <div class="flex items-center space-x-2.5 pl-2">
+                        <div class="text-right">
+                            <div class="text-sm font-semibold">Алексей П.</div>
+                            <div class="text-[10px] text-sber-muted">Директор по продажам</div>
+                        </div>
+                        <div class="w-9 h-9 sber-gradient rounded-full flex items-center justify-center text-sm font-bold">АП</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main -->
+        <div class="flex-1 flex">
+            <!-- Left: Events -->
+            <aside class="w-[340px] border-r border-sber-border bg-sber-darker/50 overflow-y-auto">
+                <div class="p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-sber-muted">События</h2>
+                        <span id="eventsCount" class="text-xs font-bold px-2 py-0.5 rounded-full sber-gradient">0</span>
+                    </div>
+                    
+                    <div class="mb-3 space-y-2">
+                        <div class="flex space-x-1.5">
+                            <button class="filter-btn flex-1 btn-secondary text-xs py-1.5 rounded-lg font-medium" data-filter="all">Все</button>
+                            <button class="filter-btn flex-1 btn-secondary text-xs py-1.5 rounded-lg font-medium" data-filter="negative">Проблемы</button>
+                            <button class="filter-btn flex-1 btn-secondary text-xs py-1.5 rounded-lg font-medium" data-filter="positive">Успех</button>
+                        </div>
+                        <div class="relative">
+                            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-sber-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" id="searchInput" placeholder="Поиск..." class="w-full bg-sber-card border border-sber-border rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-sber-green transition-colors">
+                        </div>
+                    </div>
+                    
+                    <div id="eventsList" class="space-y-2"></div>
+                </div>
+            </aside>
+
+            <!-- Center: Context -->
+            <main class="flex-1 overflow-y-auto">
+                <div id="contextPanel" class="p-8 max-w-5xl mx-auto">
+                    <!-- Welcome -->
+                    <div id="welcomeScreen" class="flex items-center justify-center min-h-[70vh]">
+                        <div class="text-center max-w-2xl">
+                            <div class="w-20 h-20 sber-gradient rounded-3xl flex items-center justify-center mx-auto mb-6 sber-glow pulse-ring">
+                                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                            <h2 class="text-4xl font-extrabold tracking-tight mb-3">Картина бизнеса <span class="sber-gradient-text">в одном взгляде</span></h2>
+                            <p class="text-sber-muted mb-8 text-lg">ИИ находит связи между цифрами и реальными причинами — даже если они спрятаны в переписке, устных договорённостях или случайных опечатках.</p>
+                            
+                            <div class="grid grid-cols-3 gap-3 mb-8 text-left">
+                                <div class="sber-card rounded-2xl p-4">
+                                    <div class="emoji-badge mb-2">📉</div>
+                                    <h3 class="font-bold mb-1 text-sm">Выберите событие</h3>
+                                    <p class="text-xs text-sber-muted">Откройте любое отклонение из списка</p>
+                                </div>
+                                <div class="sber-card rounded-2xl p-4">
+                                    <div class="emoji-badge mb-2">🔍</div>
+                                    <h3 class="font-bold mb-1 text-sm">Изучите контекст</h3>
+                                    <p class="text-xs text-sber-muted">ИИ покажет неочевидную причину</p>
+                                </div>
+                                <div class="sber-card rounded-2xl p-4">
+                                    <div class="emoji-badge mb-2">💬</div>
+                                    <h3 class="font-bold mb-1 text-sm">Уточните у коллеги</h3>
+                                    <p class="text-xs text-sber-muted">Одним кликом — готовый вопрос</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-center space-x-3">
+                                <button id="openGuideBtn" class="btn-primary text-white font-semibold py-3 px-6 rounded-xl">
+                                    Открыть гайд
+                                </button>
+                                <button id="startDemoBtn" class="btn-secondary text-white font-semibold py-3 px-6 rounded-xl">
+                                    ▶ Запустить демо
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details -->
+                    <div id="contextDetails" class="hidden slide-in">
+                        <!-- Header -->
+                        <div class="mb-6">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex items-center space-x-3">
+                                    <div id="eventIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl"></div>
+                                    <div>
+                                        <div class="flex items-center space-x-2 mb-1">
+                                            <span id="eventCategory" class="tag text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider"></span>
+                                            <span id="eventTimestamp" class="text-xs text-sber-muted"></span>
+                                        </div>
+                                        <h2 id="eventTitle" class="text-2xl font-extrabold tracking-tight"></h2>
+                                        <p id="eventSubtitle" class="text-sm text-sber-muted mt-0.5"></p>
+                                    </div>
+                                </div>
+                                <span id="eventStatus" class="text-xs font-bold px-3 py-1.5 rounded-full"></span>
+                            </div>
+                        </div>
+
+                        <!-- Metrics -->
+                        <div class="grid grid-cols-4 gap-3 mb-5">
+                            <div class="sber-card rounded-2xl p-4">
+                                <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Показатель</div>
+                                <div id="metricValue" class="text-2xl font-extrabold tracking-tight">—</div>
+                                <div id="metricLabel" class="text-[11px] text-sber-muted mt-0.5"></div>
+                            </div>
+                            <div class="sber-card rounded-2xl p-4">
+                                <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Уверенность ИИ</div>
+                                <div id="causeConfidence" class="text-2xl font-extrabold tracking-tight sber-gradient-text">—</div>
+                                <div class="text-[11px] text-sber-muted mt-0.5">Вероятность причины</div>
+                            </div>
+                            <div class="sber-card rounded-2xl p-4">
+                                <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Влияние</div>
+                                <div id="impactValue" class="text-2xl font-extrabold tracking-tight">—</div>
+                                <div class="text-[11px] text-sber-muted mt-0.5">На бизнес</div>
+                            </div>
+                            <div class="sber-card rounded-2xl p-4">
+                                <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Время до инсайта</div>
+                                <div id="timeToInsight" class="text-2xl font-extrabold tracking-tight metric-up">—</div>
+                                <div class="text-[11px] text-sber-muted mt-0.5">Вместо часов</div>
+                            </div>
+                        </div>
+
+                        <!-- AI Insight -->
+                        <div class="insight-card rounded-2xl p-6 mb-5 relative">
+                            <div class="relative z-10">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-10 h-10 sber-gradient rounded-xl flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-2 mb-2">
+                                            <h3 class="font-bold">Инсайт от ИИ</h3>
+                                            <span class="tag text-[10px] font-bold px-2 py-0.5 rounded-full">НЕОЧЕВИДНО</span>
+                                        </div>
+                                        <p id="aiAnalysis" class="text-gray-200 mb-4 leading-relaxed"></p>
+                                        <div class="bg-sber-darker/60 rounded-xl p-4 border border-sber-border">
+                                            <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-2">Источник</div>
+                                            <div id="sourceInfo" class="text-sm"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Question -->
+                        <div class="sber-card rounded-2xl p-6 mb-5">
+                            <h3 class="font-bold mb-3 flex items-center">
+                                <span class="emoji-badge mr-2">💬</span>
+                                Предложенный вопрос коллеге
+                            </h3>
+                            <div class="bg-sber-darker rounded-xl p-4 mb-4 border border-sber-border">
+                                <p id="suggestedQuestion" class="text-gray-200 leading-relaxed"></p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button id="sendQuestionBtn" class="btn-primary flex-1 text-white font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                                    Отправить
+                                </button>
+                                <button id="editQuestionBtn" class="btn-secondary text-white font-semibold py-2.5 px-4 rounded-xl">
+                                    Редактировать
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Response -->
+                        <div id="responseSection" class="hidden fade-in mb-5">
+                            <div class="rounded-2xl p-6 mb-3" style="background: linear-gradient(135deg, rgba(46, 213, 115, 0.08), rgba(33, 160, 56, 0.03)); border: 1px solid rgba(46, 213, 115, 0.25);">
+                                <h3 class="font-bold mb-3 flex items-center">
+                                    <span class="emoji-badge mr-2">✅</span>
+                                    Ответ получен
+                                </h3>
+                                <div class="bg-sber-darker rounded-xl p-4 mb-4 border border-sber-border">
+                                    <div class="flex items-center space-x-2 mb-2">
+                                        <div id="responseAvatar" class="w-7 h-7 sber-gradient rounded-full flex items-center justify-center text-[10px] font-bold"></div>
+                                        <span id="responseName" class="font-semibold text-sm"></span>
+                                        <span class="text-sber-muted text-xs">• только что</span>
+                                    </div>
+                                    <p id="responseText" class="text-gray-200 leading-relaxed"></p>
+                                </div>
+                                <div class="rounded-xl p-4" style="background: rgba(33, 160, 56, 0.08); border: 1px solid rgba(33, 160, 56, 0.2);">
+                                    <h4 class="font-bold mb-2 text-sm flex items-center">
+                                        <span class="emoji-badge mr-2">🎯</span>
+                                        Как обновилась картина бизнеса
+                                    </h4>
+                                    <ul id="updateList" class="text-sm text-gray-200 space-y-1.5"></ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- History -->
+                        <div class="sber-card rounded-2xl p-6">
+                            <h3 class="font-bold mb-4 flex items-center">
+                                <span class="emoji-badge mr-2">📜</span>
+                                Хронология
+                            </h3>
+                            <div id="historyList" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right: Graph -->
+            <aside class="w-[380px] border-l border-sber-border bg-sber-darker/50 overflow-y-auto">
+                <div class="p-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-sber-muted mb-3">Граф знаний</h2>
+                    <div class="sber-card rounded-2xl p-3 mb-4">
+                        <svg id="knowledgeGraph" width="100%" height="380" class="rounded-xl"></svg>
+                    </div>
+                    <div class="space-y-2 text-xs mb-5">
+                        <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full" style="background:#FF5757"></div><span>Метрика</span></div>
+                        <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full" style="background:#4D9FFF"></div><span>Клиент / Проект</span></div>
+                        <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full" style="background:#2ED573"></div><span>Сотрудник</span></div>
+                        <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full" style="background:#FFB84D"></div><span>Событие / Причина</span></div>
+                    </div>
+                    <div class="sber-card rounded-2xl p-4">
+                        <h3 class="font-bold mb-3 text-sm">Статистика</h3>
+                        <div class="space-y-2.5 text-xs">
+                            <div class="flex justify-between"><span class="text-sber-muted">Всего связей</span><span id="totalConnections" class="font-bold">0</span></div>
+                            <div class="flex justify-between"><span class="text-sber-muted">Подтверждено</span><span id="confirmedConnections" class="font-bold metric-up">0</span></div>
+                            <div class="flex justify-between"><span class="text-sber-muted">Требует уточнения</span><span id="pendingConnections" class="font-bold metric-warn">0</span></div>
+                            <div class="flex justify-between"><span class="text-sber-muted">Экономия времени</span><span id="timeSaved" class="font-bold sber-gradient-text">0 ч</span></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Guide Modal -->
+    <div id="guideModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="sber-card rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border-sber-border">
+            <div class="p-6 border-b border-sber-border flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-extrabold tracking-tight">Как пользоваться</h2>
+                    <p class="text-sm text-sber-muted mt-1">Пять шагов до полной картины бизнеса</p>
+                </div>
+                <button id="closeGuideBtn" class="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="px-6 pt-4 flex items-center space-x-2">
+                <div class="step-indicator active w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" data-step="0">1</div>
+                <div class="flex-1 h-0.5 bg-sber-border rounded"></div>
+                <div class="step-indicator w-8 h-8 rounded-full bg-sber-card flex items-center justify-center text-sm font-bold" data-step="1">2</div>
+                <div class="flex-1 h-0.5 bg-sber-border rounded"></div>
+                <div class="step-indicator w-8 h-8 rounded-full bg-sber-card flex items-center justify-center text-sm font-bold" data-step="2">3</div>
+                <div class="flex-1 h-0.5 bg-sber-border rounded"></div>
+                <div class="step-indicator w-8 h-8 rounded-full bg-sber-card flex items-center justify-center text-sm font-bold" data-step="3">4</div>
+                <div class="flex-1 h-0.5 bg-sber-border rounded"></div>
+                <div class="step-indicator w-8 h-8 rounded-full bg-sber-card flex items-center justify-center text-sm font-bold" data-step="4">5</div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6">
+                <div class="guide-step" data-step="0">
+                    <h3 class="text-xl font-bold mb-4 flex items-center"><span class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center mr-3 text-sm">1</span>Обзор интерфейса</h3>
+                    <div class="sber-card rounded-2xl p-5 mb-4">
+                        <p class="text-gray-300 mb-4">Три рабочие зоны — всё под рукой:</p>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="bg-sber-darker rounded-xl p-4 border-l-2 border-sber-green">
+                                <div class="emoji-badge mb-2">📋</div>
+                                <h4 class="font-bold mb-1 text-sm">События</h4>
+                                <p class="text-xs text-sber-muted">Все отклонения и изменения. Фильтры и поиск.</p>
+                            </div>
+                            <div class="bg-sber-darker rounded-xl p-4 border-l-2 border-sber-accent">
+                                <div class="emoji-badge mb-2">🧠</div>
+                                <h4 class="font-bold mb-1 text-sm">Контекст</h4>
+                                <p class="text-xs text-sber-muted">Инсайты ИИ, источники, вопросы коллегам.</p>
+                            </div>
+                            <div class="bg-sber-darker rounded-xl p-4 border-l-2 border-sber-green">
+                                <div class="emoji-badge mb-2">🕸️</div>
+                                <h4 class="font-bold mb-1 text-sm">Граф знаний</h4>
+                                <p class="text-xs text-sber-muted">Связи между людьми, цифрами и событиями.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rounded-xl p-4" style="background: rgba(33, 160, 56, 0.08); border: 1px solid rgba(33, 160, 56, 0.2);">
+                        <p class="text-sm">💡 <strong>Совет:</strong> нажмите «Демо» в шапке — система покажет весь цикл автоматически на самом интересном кейсе.</p>
+                    </div>
+                </div>
+                <div class="guide-step hidden" data-step="1">
+                    <h3 class="text-xl font-bold mb-4 flex items-center"><span class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center mr-3 text-sm">2</span>Выбор события</h3>
+                    <div class="sber-card rounded-2xl p-5 mb-4">
+                        <p class="text-gray-300 mb-4">В списке событий вы увидите:</p>
+                        <ul class="space-y-3">
+                            <li class="flex items-start"><span class="sber-gradient-text mr-2 font-bold">→</span><div><strong>Эмодзи-индикатор</strong> — сразу понятен тип: 📉 падение, 📈 рост, ⏰ задержка, 🤯 сюрприз</div></li>
+                            <li class="flex items-start"><span class="sber-gradient-text mr-2 font-bold">→</span><div><strong>Метрика</strong> — ключевое число (например, «−12% выручки»)</div></li>
+                            <li class="flex items-start"><span class="sber-gradient-text mr-2 font-bold">→</span><div><strong>Уверенность ИИ</strong> — насколько модель уверена в причине</div></li>
+                            <li class="flex items-start"><span class="sber-gradient-text mr-2 font-bold">→</span><div><strong>Тег</strong> — категория: продажи, HR, маркетинг, производство</div></li>
+                        </ul>
+                    </div>
+                    <div class="rounded-xl p-4" style="background: rgba(46, 213, 115, 0.08); border: 1px solid rgba(46, 213, 115, 0.2);">
+                        <p class="text-sm">🎯 <strong>Действие:</strong> кликните на любое событие слева — и увидите всю картину в центре.</p>
+                    </div>
+                </div>
+                <div class="guide-step hidden" data-step="2">
+                    <h3 class="text-xl font-bold mb-4 flex items-center"><span class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center mr-3 text-sm">3</span>Инсайт — самое интересное</h3>
+                    <div class="sber-card rounded-2xl p-5 mb-4">
+                        <p class="text-gray-300 mb-4">ИИ не просто находит причину — он находит <strong class="sber-gradient-text">неочевидную</strong> причину. Часто цифры говорят одно, а реальность — совсем другое:</p>
+                        <div class="space-y-3">
+                            <div class="bg-sber-darker rounded-xl p-4 border border-sber-border">
+                                <div class="text-xs text-sber-accent font-bold mb-1">🤯 ПРИМЕР</div>
+                                <p class="text-sm text-gray-300">Выручка упала → ИИ находит переписку → причина: менеджер ушёл в отпуск и забыл передать дела, а клиент обиделся на молчание. Не рынок, не продукт — человеческий фактор.</p>
+                            </div>
+                            <div class="bg-sber-darker rounded-xl p-4 border border-sber-border">
+                                <div class="text-xs text-sber-accent font-bold mb-1">😂 ДРУГОЙ ПРИМЕР</div>
+                                <p class="text-sm text-gray-300">Рост конверсии → причина: маркетолог случайно отправил письмо с опечаткой «скидка 500%». Клиенты восприняли как мем, начали шерить — и конверсия взлетела.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide-step hidden" data-step="3">
+                    <h3 class="text-xl font-bold mb-4 flex items-center"><span class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center mr-3 text-sm">4</span>Вопрос коллеге</h3>
+                    <div class="sber-card rounded-2xl p-5 mb-4">
+                        <p class="text-gray-300 mb-4">ИИ формулирует вопрос, который <strong>точно</strong> подтвердит или опровергнет гипотезу:</p>
+                        <div class="bg-sber-darker rounded-xl p-4 border border-sber-border mb-4">
+                            <div class="text-xs text-sber-muted mb-2">ПЛОХО ❌</div>
+                            <p class="text-sm text-gray-400 italic">«Что случилось с клиентом?»</p>
+                        </div>
+                        <div class="rounded-xl p-4" style="background: rgba(33, 160, 56, 0.08); border: 1px solid rgba(33, 160, 56, 0.2);">
+                            <div class="text-xs text-sber-accent mb-2 font-bold">ХОРОШО ✅ (генерирует ИИ)</div>
+                            <p class="text-sm text-gray-200 italic">«Иван, клиент "Альфа" молчит уже 5 дней. Ты в отпусте был — успел передать дела? Есть ли письменное подтверждение переноса заказа?»</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="guide-step hidden" data-step="4">
+                    <h3 class="text-xl font-bold mb-4 flex items-center"><span class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center mr-3 text-sm">5</span>Обновление картины</h3>
+                    <div class="sber-card rounded-2xl p-5 mb-4">
+                        <p class="text-gray-300 mb-4">После ответа коллеги система:</p>
+                        <div class="space-y-3">
+                            <div class="bg-sber-darker rounded-xl p-4 border-l-2 border-sber-green">
+                                <div class="font-bold text-sm mb-1">✓ Фиксирует подтверждённую причину</div>
+                                <p class="text-xs text-sber-muted">Связь в графе знаний становится «подтверждённой»</p>
+                            </div>
+                            <div class="bg-sber-darker rounded-xl p-4 border-l-2 border-sber-accent">
+                                <div class="font-bold text-sm mb-1">✓ Пересчитывает прогнозы</div>
+                                <p class="text-xs text-sber-muted">Влияние на квартал, год, другие метрики</p>
+                            </div>
+                            <div class="bg-sber-darker rounded-xl p-4 border-l-2 border-sber-green">
+                                <div class="font-bold text-sm mb-1">✓ Предлагает решения</div>
+                                <p class="text-xs text-sber-muted">На основе подтверждённой информации</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rounded-xl p-4" style="background: rgba(33, 160, 56, 0.1); border: 1px solid rgba(33, 160, 56, 0.3);">
+                        <p class="text-sm">🎉 <strong>Готово!</strong> Теперь попробуйте сами — выберите любое событие и пройдите весь цикл.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t border-sber-border flex items-center justify-between">
+                <button id="prevStepBtn" class="btn-secondary text-white font-semibold py-2.5 px-6 rounded-xl hidden">← Назад</button>
+                <div class="flex-1"></div>
+                <button id="nextStepBtn" class="btn-primary text-white font-semibold py-2.5 px-6 rounded-xl">Далее →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Modal -->
+    <div id="analyticsModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="sber-card rounded-3xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col border-sber-border">
+            <div class="p-6 border-b border-sber-border flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-extrabold tracking-tight">Аналитика эффективности</h2>
+                    <p class="text-sm text-sber-muted mt-1">Что даёт Контекст AI бизнесу</p>
+                </div>
+                <button id="closeAnalyticsBtn" class="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6">
+                <div class="grid grid-cols-4 gap-3 mb-5">
+                    <div class="sber-card rounded-2xl p-5">
+                        <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Сокращение времени</div>
+                        <div class="text-3xl font-extrabold sber-gradient-text">87%</div>
+                        <div class="text-xs text-sber-muted mt-1">с 4 часов до 30 минут</div>
+                    </div>
+                    <div class="sber-card rounded-2xl p-5">
+                        <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Точность гипотез</div>
+                        <div class="text-3xl font-extrabold metric-up">78%</div>
+                        <div class="text-xs text-sber-muted mt-1">подтверждено коллегами</div>
+                    </div>
+                    <div class="sber-card rounded-2xl p-5">
+                        <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Событий обработано</div>
+                        <div class="text-3xl font-extrabold">24</div>
+                        <div class="text-xs text-sber-muted mt-1">за последнюю неделю</div>
+                    </div>
+                    <div class="sber-card rounded-2xl p-5">
+                        <div class="text-[11px] text-sber-muted uppercase tracking-wider mb-1.5">Экономия</div>
+                        <div class="text-3xl font-extrabold sber-gradient-text">96 ч</div>
+                        <div class="text-xs text-sber-muted mt-1">в месяц на команду</div>
+                    </div>
+                </div>
+                <div class="sber-card rounded-2xl p-6 mb-5">
+                    <h3 class="font-bold mb-4">Сравнение: с ИИ vs без ИИ</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5"><span>Время на сбор контекста</span><span class="text-sber-muted">4 ч → 30 мин</span></div>
+                            <div class="flex space-x-2">
+                                <div class="flex-1 bg-sber-darker rounded-full h-2.5 overflow-hidden"><div class="bg-red-500 h-full" style="width:100%"></div></div>
+                                <div class="flex-1 bg-sber-darker rounded-full h-2.5 overflow-hidden"><div class="sber-gradient h-full" style="width:12.5%"></div></div>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-sber-muted mt-1"><span>Без ИИ</span><span>С ИИ</span></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5"><span>Уточнений у коллег</span><span class="text-sber-muted">12 → 3</span></div>
+                            <div class="flex space-x-2">
+                                <div class="flex-1 bg-sber-darker rounded-full h-2.5 overflow-hidden"><div class="bg-red-500 h-full" style="width:100%"></div></div>
+                                <div class="flex-1 bg-sber-darker rounded-full h-2.5 overflow-hidden"><div class="sber-gradient h-full" style="width:25%"></div></div>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-sber-muted mt-1"><span>Без ИИ</span><span>С ИИ</span></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1.5"><span>Полнота картины</span><span class="text-sber-muted">45% → 89%</span></div>
+                            <div class="flex space-x-2">
+                                <div class="flex-1 bg-sber-darker rounded-full h-2.5 overflow-hidden"><div class="bg-red-500 h-full" style="width:45%"></div></div>
+                                <div class="flex-1 bg-sber-darker rounded-full h-2.5 overflow-hidden"><div class="sber-gradient h-full" style="width:89%"></div></div>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-sber-muted mt-1"><span>Без ИИ</span><span>С ИИ</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-5">
+                    <div class="sber-card rounded-2xl p-5">
+                        <h3 class="font-bold mb-4">События по категориям</h3>
+                        <div class="space-y-3">
+                            <div><div class="flex justify-between text-sm mb-1"><span>Продажи</span><span class="font-bold">8</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="sber-gradient h-full rounded-full" style="width:33%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>Производство</span><span class="font-bold">6</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-yellow-500 h-full rounded-full" style="width:25%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>HR</span><span class="font-bold">5</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-blue-500 h-full rounded-full" style="width:21%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>Маркетинг</span><span class="font-bold">3</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-pink-500 h-full rounded-full" style="width:12.5%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>Финансы</span><span class="font-bold">2</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-purple-500 h-full rounded-full" style="width:8.5%"></div></div></div>
+                        </div>
+                    </div>
+                    <div class="sber-card rounded-2xl p-5">
+                        <h3 class="font-bold mb-4">Источники инсайтов</h3>
+                        <div class="space-y-3">
+                            <div><div class="flex justify-between text-sm mb-1"><span>Мессенджеры</span><span class="font-bold">45%</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="sber-gradient h-full rounded-full" style="width:45%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>BI-отчёты</span><span class="font-bold">28%</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-blue-500 h-full rounded-full" style="width:28%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>Email</span><span class="font-bold">15%</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-yellow-500 h-full rounded-full" style="width:15%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>Устные заметки</span><span class="font-bold">8%</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-purple-500 h-full rounded-full" style="width:8%"></div></div></div>
+                            <div><div class="flex justify-between text-sm mb-1"><span>Документы</span><span class="font-bold">4%</span></div><div class="w-full bg-sber-darker rounded-full h-1.5"><div class="bg-pink-500 h-full rounded-full" style="width:4%"></div></div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="sber-card rounded-2xl p-5">
+                    <h3 class="font-bold mb-4">Последняя активность</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-start space-x-3 pb-3 border-b border-sber-border">
+                            <div class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">ИВ</div>
+                            <div class="flex-1"><p class="text-sm"><strong>Иван Волков</strong> подтвердил перенос заказа «Альфы»</p><p class="text-xs text-sber-muted">2 часа назад</p></div>
+                        </div>
+                        <div class="flex items-start space-x-3 pb-3 border-b border-sber-border">
+                            <div class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">AI</div>
+                            <div class="flex-1"><p class="text-sm"><strong>ИИ</strong> нашёл неочевидную связь: опечатка → рост конверсии</p><p class="text-xs text-sber-muted">3 часа назад</p></div>
+                        </div>
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 sber-gradient rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">ОК</div>
+                            <div class="flex-1"><p class="text-sm"><strong>Ольга К.</strong> сообщила о «случайном» успехе рассылки</p><p class="text-xs text-sber-muted">5 часов назад</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const events = [
+            {
+                id: 1,
+                title: 'Выручка упала на 12%',
+                subtitle: 'Корпоративные продажи • Клиент «Альфа»',
+                category: 'Продажи',
+                type: 'negative',
+                emoji: '📉',
+                timestamp: 'Сегодня, 10:30',
+                status: 'Требует решения',
+                statusColor: 'red',
+                metric: '-12%',
+                metricClass: 'metric-down',
+                metricLabel: 'Выручка за неделю',
+                confidence: '78%',
+                impact: 'Высокое',
+                timeToInsight: '2 мин',
+                analysis: 'Снижение выручки на 12% НЕ связано с рынком или продуктом. ИИ нашёл в переписке аккаунт-менеджера Ивана Волкова сообщение коллеги: «Я в отпуске до пятницы, дела передал... кажется». Оказалось, что Иван ушёл в отпуск и ЗАБЫЛ передать дела по «Альфе». Клиент 5 дней не получал ответов, обиделся и заморозил бюджет «на всякий случай». Причина — человеческий фактор, а не рынок.',
+                source: {
+                    name: 'Иван Волков',
+                    initials: 'ИВ',
+                    role: 'Аккаунт-менеджер',
+                    message: 'Блин, я в отпуске и забыл передать дела по Альфе. Они мне три письма написали, я не видел. Сейчас срочно звоню...',
+                    time: '1 час назад',
+                    channel: 'Telegram'
+                },
+                question: 'Иван, ты сейчас в отпуске. Клиент «Альфа» молчит уже 5 дней. Успел ли ты передать дела кому-то из команды? И можешь ли ты прямо сейчас им позвонить, чтобы извиниться за молчание?',
+                response: 'Да, я реально забыл. Уже позвонил — они не обиделись, просто думали что мы их бросили. Договорились: я возвращаюсь в понедельник, они размораживают бюджет. Потеряли только одну неделю.',
+                updates: [
+                    '✓ Причина: человеческий фактор (забыл передать дела)',
+                    '✓ Влияние: потеряна 1 неделя, бюджет заморожен временно',
+                    '✓ Решение: внедрить чек-лист передачи дел перед отпуском',
+                    '✓ Прогноз: потеря 3% от квартального плана, не критично'
+                ],
+                graphNodes: [
+                    { id: 'revenue', label: 'Выручка -12%', type: 'metric', x: 150, y: 70 },
+                    { id: 'alpha', label: 'Клиент Альфа', type: 'client', x: 70, y: 190 },
+                    { id: 'ivan', label: 'Иван В.', type: 'person', x: 230, y: 190 },
+                    { id: 'vacation', label: 'Отпуск', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'revenue', to: 'alpha', label: 'заморозил' },
+                    { from: 'ivan', to: 'vacation', label: 'ушёл' },
+                    { from: 'vacation', to: 'alpha', label: 'молчание' }
+                ]
+            },
+            {
+                id: 2,
+                title: 'Конверсия взлетела на 340%',
+                subtitle: 'Email-маркетинг • Рассылка «Чёрная пятница»',
+                category: 'Маркетинг',
+                type: 'positive',
+                emoji: '🤯',
+                timestamp: 'Вчера, 18:45',
+                status: 'Неожиданный успех',
+                statusColor: 'green',
+                metric: '+340%',
+                metricClass: 'metric-up',
+                metricLabel: 'Конверсия рассылки',
+                confidence: '92%',
+                impact: 'Огромное',
+                timeToInsight: '4 мин',
+                analysis: 'Рекордный рост конверсии связан с... ОПЕЧАТКОЙ. Маркетолог Ольга случайно отправила письмо со «скидкой 500%» вместо «50%». Вместо того чтобы возмутиться, клиенты восприняли это как мем, начали пересылать друг другу в мессенджерах. Рассылка стала вирусной. Ольга хотела всё отозвать, но руководитель сказал: «Не трогай, работает». ИИ зафиксировал этот кейс как «успешная случайность».',
+                source: {
+                    name: 'Ольга Кузнецова',
+                    initials: 'ОК',
+                    role: 'Маркетолог',
+                    message: 'Ребята, я кажется отправила письмо со скидкой 500% вместо 50%. Я сейчас умру. Отзывать?',
+                    time: '6 часов назад',
+                    channel: 'Рабочий чат'
+                },
+                question: 'Ольга, не отзывай! Клиенты начали шерить письмо как мем. Можешь посчитать, сколько новых подписчиков мы получили за последние 3 часа и какой реальный эффект это дало?',
+                response: 'Не верю своим глазам: +12 000 новых подписчиков за 3 часа, конверсия в покупку 8% (вместо обычных 2%). Люди пишут «наконец-то нормальная скидка». Мы стали локальным мемом. Босс сказал оставить как есть и выдать мне премию.',
+                updates: [
+                    '✓ Причина: опечатка «500%» вместо «50%» стала вирусом',
+                    '✓ Эффект: +12 000 подписчиков, +8% конверсия',
+                    '✓ Решение: закрепить как «успешную случайность» в базе знаний',
+                    '✓ Вывод: иногда ошибка > план. Задокументировать для будущих кампаний'
+                ],
+                graphNodes: [
+                    { id: 'conv', label: 'Конверсия +340%', type: 'metric', x: 150, y: 70 },
+                    { id: 'typo', label: 'Опечатка 500%', type: 'client', x: 70, y: 190 },
+                    { id: 'olga', label: 'Ольга К.', type: 'person', x: 230, y: 190 },
+                    { id: 'viral', label: 'Вирусный эффект', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'conv', to: 'typo', label: 'благодаря' },
+                    { from: 'olga', to: 'typo', label: 'сделала' },
+                    { from: 'typo', to: 'viral', label: 'стало' }
+                ]
+            },
+            {
+                id: 3,
+                title: 'Проект Beta задержан на 2 недели',
+                subtitle: 'Разработка • Внедрение CRM',
+                category: 'Производство',
+                type: 'negative',
+                emoji: '⏰',
+                timestamp: 'Вчера, 14:20',
+                status: 'Критично',
+                statusColor: 'yellow',
+                metric: '+14 дней',
+                metricClass: 'metric-warn',
+                metricLabel: 'Срок реализации',
+                confidence: '71%',
+                impact: 'Высокое',
+                timeToInsight: '7 мин',
+                analysis: 'Задержка проекта НЕ из-за технических сложностей. ИИ нашёл в переписке тимлида Марии упоминание: «Клиент на корпоративном футболе попросил сделать фичу "как у конкурентов, но лучше" — и это оказалось непредвиденной задачей на 2 недели». Разработчики играли в футбол с клиентом, и тот в неформальной обстановке «заказал» новую фичу. Мария не могла отказать — клиент ключевой.',
+                source: {
+                    name: 'Мария Сидорова',
+                    initials: 'МС',
+                    role: 'Тимлид разработки',
+                    message: 'Ну вы помните, мы с клиентом на корпоративе в футбол играли? Так вот, он между таймами сказал: "Сделайте мне как у конкурентов, но лучше". Я не смогла отказать. Теперь делаем новую фичу вне плана.',
+                    time: '8 часов назад',
+                    channel: 'Slack'
+                },
+                question: 'Мария, понятно. А можно ли эту «футбольную фичу» монетизировать как отдельный продукт? И насколько она действительно важна для клиента — или это было просто желание после победы?',
+                response: 'О, отличная идея! Я спросила клиента сегодня — он сказал, что вообще забыл про этот разговор, для него это не критично. Мы можем отложить фичу и вернуться к плану. Футбол нас подвёл, но и спас — клиент доволен вниманием.',
+                updates: [
+                    '✓ Причина: неформальная договорённость на корпоративе',
+                    '✓ Влияние: +2 недели к сроку, но клиент доволен',
+                    '✓ Решение: отложить «футбольную фичу», вернуться к плану',
+                    '✓ Вывод: все неформальные договорённости — в единый реестр'
+                ],
+                graphNodes: [
+                    { id: 'project', label: 'Проект Beta', type: 'metric', x: 150, y: 70 },
+                    { id: 'football', label: 'Футбол', type: 'client', x: 70, y: 190 },
+                    { id: 'maria', label: 'Мария С.', type: 'person', x: 230, y: 190 },
+                    { id: 'feature', label: 'Фича', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'project', to: 'feature', label: 'задержан из-за' },
+                    { from: 'maria', to: 'football', label: 'играла' },
+                    { from: 'football', to: 'feature', label: 'родил' }
+                ]
+            },
+            {
+                id: 4,
+                title: 'Текучка кадров +40%',
+                subtitle: 'HR • Отдел разработки',
+                category: 'HR',
+                type: 'negative',
+                emoji: '🚪',
+                timestamp: '2 дня назад',
+                status: 'Критично',
+                statusColor: 'red',
+                metric: '+40%',
+                metricClass: 'metric-down',
+                metricLabel: 'Текучесть за месяц',
+                confidence: '68%',
+                impact: 'Высокое',
+                timeToInsight: '11 мин',
+                analysis: 'Текучка НЕ связана с зарплатой или условиями. ИИ нашёл в переписке HR-директора Елены странный паттерн: все уходящие сотрудники упоминали «кофе-автомат». Оказалось, что новый кофе-автомат сломался через неделю после установки. Сотрудники ходили за кофе в другую часть офиса — и там познакомились с ребятами из компании-соседа по бизнес-центру. Те их и переманили. Причина текучки — сломанный кофе-автомат.',
+                source: {
+                    name: 'Елена Новикова',
+                    initials: 'ЕН',
+                    role: 'HR-директор',
+                    message: 'Я не поверила, пока не проверила: все 5 ушедших разработчиков сказали на exit-интервью одно и то же — «стали ходить за кофе на 3 этаж, там познакомились с ребятами из IT-компании, они нас и позвали». Кофе-автомат сломался, и мы потеряли людей.',
+                    time: '2 дня назад',
+                    channel: 'Email'
+                },
+                question: 'Елена, это невероятно. Можешь срочно починить кофе-автомат И заодно познакомиться с той IT-компанией на 3 этаже — вдруг они станут партнёрами, а не конкурентами за кадры?',
+                response: 'Кофе-автомат уже починили (вызвали мастера). А с соседями мы действительно поговорили — оказалось, они ищут подрядчика на разработку. Подписали с ними контракт на 3 млн. Из минусов в плюсы — спасибо сломанному автомату!',
+                updates: [
+                    '✓ Причина: сломанный кофе-автомат → контакты с конкурентами',
+                    '✓ Влияние: -5 сотрудников, но +контракт на 3 млн',
+                    '✓ Решение: починить автомат + наладить отношения с соседями',
+                    '✓ Вывод: инфраструктура влияет на удержание сильнее, чем кажется'
+                ],
+                graphNodes: [
+                    { id: 'turn', label: 'Текучка +40%', type: 'metric', x: 150, y: 70 },
+                    { id: 'coffee', label: 'Кофе-автомат', type: 'client', x: 70, y: 190 },
+                    { id: 'elena', label: 'Елена Н.', type: 'person', x: 230, y: 190 },
+                    { id: 'neighbors', label: 'Соседи IT', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'turn', to: 'coffee', label: 'из-за' },
+                    { from: 'coffee', to: 'neighbors', label: 'привёл к' },
+                    { from: 'elena', to: 'turn', label: 'выявила' }
+                ]
+            },
+            {
+                id: 5,
+                title: 'NPS бота поддержки упал до 0',
+                subtitle: 'Поддержка • AI-ассистент',
+                category: 'Продажи',
+                type: 'negative',
+                emoji: '🤖',
+                timestamp: '3 дня назад',
+                status: 'Курьёз',
+                statusColor: 'yellow',
+                metric: 'NPS 0',
+                metricClass: 'metric-warn',
+                metricLabel: 'Оценка бота',
+                confidence: '95%',
+                impact: 'Среднее',
+                timeToInsight: '3 мин',
+                analysis: 'Бот поддержки начал отвечать клиентам СТИХОТВОРЕНИЯМИ ПУШКИНА. Причина: разработчик тестировал новую модель и случайно оставил системный промпт «Отвечай в стиле русского классика». Клиенты сначала возмутились, потом начали специально писать глупые вопросы, чтобы получить поэтический ответ. NPS упал, но вовлечённость выросла в 5 раз.',
+                source: {
+                    name: 'Анна Белова',
+                    initials: 'АБ',
+                    role: 'Руководитель поддержки',
+                    message: 'У нас бот сошёл с ума. Отвечает Пушкиным. Клиент спрашивает "как отследить заказ?", а бот: "Душа моя, заказ твой в пути, как корабль в туманной дали..." NPS рухнул, но клиенты в восторге, пишут специально.',
+                    time: '3 дня назад',
+                    channel: 'Telegram'
+                },
+                question: 'Анна, это же золотая жила! Можешь не отключать «пушкинский режим», а сделать его отдельной фичей — «Поэтическая поддержка»? И замерить, сколько клиентов специально пишут боту ради развлечения?',
+                response: 'Сделали! Запустили «Пушкин-режим» как пасхалку. 23% клиентов теперь специально пишут боту. Вовлечённость +340%. NPS «серьёзных» вопросов не пострадал — они идут по стандартному сценарию. Маркетинг уже хочет использовать это в рекламе.',
+                updates: [
+                    '✓ Причина: случайный промпт «отвечай в стиле Пушкина»',
+                    '✓ Влияние: NPS упал, но вовлечённость +340%',
+                    '✓ Решение: сделать «Пушкин-режим» официальной пасхалкой',
+                    '✓ Вывод: случайность → продукт. Маркетинг в восторге.'
+                ],
+                graphNodes: [
+                    { id: 'nps', label: 'NPS 0', type: 'metric', x: 150, y: 70 },
+                    { id: 'pushkin', label: 'Пушкин-режим', type: 'client', x: 70, y: 190 },
+                    { id: 'anna', label: 'Анна Б.', type: 'person', x: 230, y: 190 },
+                    { id: 'easter', label: 'Пасхалка', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'nps', to: 'pushkin', label: 'из-за' },
+                    { from: 'anna', to: 'easter', label: 'превратила в' },
+                    { from: 'pushkin', to: 'easter', label: 'стал' }
+                ]
+            },
+            {
+                id: 6,
+                title: 'Затраты выросли на 2300%',
+                subtitle: 'Закупки • Сырьё',
+                category: 'Финансы',
+                type: 'negative',
+                emoji: '💸',
+                timestamp: '4 дня назад',
+                status: 'ЧП',
+                statusColor: 'red',
+                metric: '+2300%',
+                metricClass: 'metric-down',
+                metricLabel: 'Затраты на сырьё',
+                confidence: '88%',
+                impact: 'Критичное',
+                timeToInsight: '5 мин',
+                analysis: 'Рост затрат НЕ из-за рынка или инфляции. Бухгалтер по ошибке заказал 100 тонн стали вместо 10 — перепутала нолики в Excel. Поставщик уже отгрузил, отменить нельзя. Но ИИ нашёл в переписке с поставщиком лазейку: они готовы принять 80 тонн обратно с комиссией 5%, если мы подпишем с ними долгосрочный контракт на 3 года. Потеря превращается в стратегию.',
+                source: {
+                    name: 'Сергей Морозов',
+                    initials: 'СМ',
+                    role: 'Начальник закупок',
+                    message: 'Галя из бухгалтерии заказала 100 тонн вместо 10. Я чуть не упал. Поставщик уже вёз. Но они согласились забрать 80 тонн обратно за 5% комиссии И дать нам долгосрочный контракт с фиксированной ценой на 3 года.',
+                    time: '4 дня назад',
+                    channel: 'Email'
+                },
+                question: 'Сергей, это же подарок! Подписывайте долгосрочный контракт — мы зафиксируем цену на 3 года и защитим себя от инфляции. А Гале устроим мастер-класс по Excel. Сколько мы сэкономим на контракте за 3 года?',
+                response: 'Подписали! Экономия за 3 года — 18 млн рублей. Галя прошла курс по Excel, теперь проверяет заказы в две пары глаз. Из ЧП сделали стратегию. Финдир в шоке, но доволен.',
+                updates: [
+                    '✓ Причина: опечатка «100 тонн» вместо «10»',
+                    '✓ Влияние: разовая потеря 500 тыс., но экономия 18 млн за 3 года',
+                    '✓ Решение: подписан долгосрочный контракт с фиксированной ценой',
+                    '✓ Вывод: ошибка → стратегия. Двойная проверка заказов внедрена.'
+                ],
+                graphNodes: [
+                    { id: 'costs', label: 'Затраты +2300%', type: 'metric', x: 150, y: 70 },
+                    { id: 'typo', label: '100 вместо 10', type: 'client', x: 70, y: 190 },
+                    { id: 'sergey', label: 'Сергей М.', type: 'person', x: 230, y: 190 },
+                    { id: 'contract', label: 'Контракт 3 года', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'costs', to: 'typo', label: 'из-за' },
+                    { from: 'sergey', to: 'contract', label: 'договорился' },
+                    { from: 'typo', to: 'contract', label: 'привёл к' }
+                ]
+            },
+            {
+                id: 7,
+                title: 'Средний чек вырос на 85%',
+                subtitle: 'Онлайн-продажи • Премиум-сегмент',
+                category: 'Продажи',
+                type: 'positive',
+                emoji: '💎',
+                timestamp: '5 дней назад',
+                status: 'Парадокс',
+                statusColor: 'green',
+                metric: '+85%',
+                metricClass: 'metric-up',
+                metricLabel: 'Средний чек',
+                confidence: '81%',
+                impact: 'Огромное',
+                timeToInsight: '6 мин',
+                analysis: 'Рост среднего чека связан с... БАГОМ. На сайте неделю отображались СТАРЫЕ высокие цены из-за сбоя кэша. Клиенты думали, что это премиум-сегмент, и продолжали покупать — потому что «раз дорого, значит качественно». Когда баг исправили, продажи упали. Маркетинг предлагает ОСТАВИТЬ «премиум-тариф» с высокими ценами как отдельную линейку.',
+                source: {
+                    name: 'Дмитрий Козлов',
+                    initials: 'ДК',
+                    role: 'Директор по маркетингу',
+                    message: 'У нас баг — старые цены неделю висели. Клиенты покупали по 50к вместо 15к, потому что думали это премиум. Исправили — продажи упали. Может, оставим «премиум-тариф» официально? Сработало лучше любого A/B теста.',
+                    time: '5 дней назад',
+                    channel: 'Slack'
+                },
+                question: 'Дмитрий, это гениально! Запускаем «Премиум-линейку» официально — с расширенной гарантией, персональным менеджером и белой доставкой. Клиенты сами сказали, что готовы платить больше. Сколько можем заработать на новом тарифе?',
+                response: 'Запустили «Премиум» вчера — 15% клиентов выбрали его. Средний чек по линейке 48 000 ₽. Маржа выше на 40%. Баг стал продуктом. Разработчикам премию, маркетологам — тоже.',
+                updates: [
+                    '✓ Причина: баг с кэшем показал старые высокие цены',
+                    '✓ Влияние: клиенты готовы платить больше за «премиум»',
+                    '✓ Решение: запущена официальная «Премиум-линейка»',
+                    '✓ Вывод: баг → продукт. Маржа +40%. Разработчикам — премию.'
+                ],
+                graphNodes: [
+                    { id: 'check', label: 'Чек +85%', type: 'metric', x: 150, y: 70 },
+                    { id: 'bug', label: 'Баг цен', type: 'client', x: 70, y: 190 },
+                    { id: 'dmitry', label: 'Дмитрий К.', type: 'person', x: 230, y: 190 },
+                    { id: 'premium', label: 'Премиум-линейка', type: 'event', x: 150, y: 310 }
+                ],
+                graphEdges: [
+                    { from: 'check', to: 'bug', label: 'из-за' },
+                    { from: 'dmitry', to: 'premium', label: 'запустил' },
+                    { from: 'bug', to: 'premium', label: 'вдохновил' }
+                ]
+            }
+        ];
+
+        let currentEvent = null;
+        let questionSent = false;
+        let currentGuideStep = 0;
+        let demoRunning = false;
+
+        function init() {
+            renderEventsList();
+            updateGraphStats();
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            document.getElementById('guideBtn').addEventListener('click', openGuide);
+            document.getElementById('openGuideBtn').addEventListener('click', openGuide);
+            document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+            document.getElementById('nextStepBtn').addEventListener('click', nextGuideStep);
+            document.getElementById('prevStepBtn').addEventListener('click', prevGuideStep);
+            document.getElementById('analyticsBtn').addEventListener('click', openAnalytics);
+            document.getElementById('closeAnalyticsBtn').addEventListener('click', closeAnalytics);
+            document.getElementById('demoBtn').addEventListener('click', startDemo);
+            document.getElementById('startDemoBtn').addEventListener('click', startDemo);
+            document.getElementById('sendQuestionBtn').addEventListener('click', sendQuestion);
+            document.getElementById('editQuestionBtn').addEventListener('click', editQuestion);
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.filter-btn').forEach(b => {
+                        b.classList.remove('sber-gradient', 'text-white');
+                        b.classList.add('btn-secondary');
+                    });
+                    e.target.classList.remove('btn-secondary');
+                    e.target.classList.add('sber-gradient', 'text-white');
+                    filterEvents(e.target.dataset.filter);
+                });
+            });
+            
+            document.querySelector('.filter-btn[data-filter="all"]').classList.remove('btn-secondary');
+            document.querySelector('.filter-btn[data-filter="all"]').classList.add('sber-gradient', 'text-white');
+            
+            document.getElementById('searchInput').addEventListener('input', (e) => searchEvents(e.target.value));
+            document.getElementById('guideModal').addEventListener('click', (e) => { if (e.target.id === 'guideModal') closeGuide(); });
+            document.getElementById('analyticsModal').addEventListener('click', (e) => { if (e.target.id === 'analyticsModal') closeAnalytics(); });
+        }
+
+        function renderEventsList(filteredEvents = null) {
+            const list = document.getElementById('eventsList');
+            const eventsToRender = filteredEvents || events;
+            document.getElementById('eventsCount').textContent = eventsToRender.length;
+            
+            list.innerHTML = eventsToRender.map(event => `
+                <div class="event-card sber-card rounded-2xl p-3.5 cursor-pointer ${currentEvent?.id === event.id ? 'active' : ''}" onclick="selectEvent(${event.id})">
+                    <div class="flex items-start space-x-3">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-2xl" style="background: linear-gradient(135deg, rgba(33, 160, 56, 0.15), rgba(46, 213, 115, 0.05)); border: 1px solid rgba(33, 160, 56, 0.2);">
+                            ${event.emoji}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center space-x-1.5 mb-1">
+                                <span class="tag text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">${event.category}</span>
+                                <span class="text-[10px] text-sber-muted">${event.timestamp}</span>
+                            </div>
+                            <h3 class="font-bold text-sm mb-0.5 leading-tight">${event.title}</h3>
+                            <p class="text-[11px] text-sber-muted mb-1.5">${event.subtitle}</p>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm font-extrabold ${event.metricClass}">${event.metric}</span>
+                                <span class="text-[10px] text-sber-muted">• ИИ: ${event.confidence}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterEvents(filter) {
+            if (filter === 'all') renderEventsList(events);
+            else renderEventsList(events.filter(e => e.type === filter));
+        }
+
+        function searchEvents(query) {
+            const q = query.toLowerCase();
+            const filtered = events.filter(e => 
+                e.title.toLowerCase().includes(q) || 
+                e.subtitle.toLowerCase().includes(q) ||
+                e.category.toLowerCase().includes(q)
+            );
+            renderEventsList(filtered);
+        }
+
+        function selectEvent(eventId) {
+            currentEvent = events.find(e => e.id === eventId);
+            questionSent = false;
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('contextDetails').classList.remove('hidden');
+            document.getElementById('responseSection').classList.add('hidden');
+            renderEventDetails();
+            renderKnowledgeGraph();
+            renderEventsList();
+        }
+
+        function renderEventDetails() {
+            if (!currentEvent) return;
+            document.getElementById('eventTitle').textContent = currentEvent.title;
+            document.getElementById('eventSubtitle').textContent = currentEvent.subtitle;
+            document.getElementById('eventCategory').textContent = currentEvent.category;
+            document.getElementById('eventTimestamp').textContent = currentEvent.timestamp;
+            document.getElementById('eventStatus').textContent = currentEvent.status;
+            
+            const statusColors = {
+                red: 'bg-red-500/20 text-red-400 border border-red-500/30',
+                green: 'bg-sber-green/20 text-sber-accent border border-sber-green/30',
+                yellow: 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+            };
+            document.getElementById('eventStatus').className = `text-xs font-bold px-3 py-1.5 rounded-full ${statusColors[currentEvent.statusColor]}`;
+            
+            document.getElementById('eventIcon').innerHTML = currentEvent.emoji;
+            document.getElementById('eventIcon').style.background = 'linear-gradient(135deg, rgba(33, 160, 56, 0.15), rgba(46, 213, 115, 0.05))';
+            document.getElementById('eventIcon').style.border = '1px solid rgba(33, 160, 56, 0.3)';
+            
+            document.getElementById('metricValue').textContent = currentEvent.metric;
+            document.getElementById('metricValue').className = `text-2xl font-extrabold tracking-tight ${currentEvent.metricClass}`;
+            document.getElementById('metricLabel').textContent = currentEvent.metricLabel;
+            document.getElementById('causeConfidence').textContent = currentEvent.confidence;
+            document.getElementById('impactValue').textContent = currentEvent.impact;
+            document.getElementById('timeToInsight').textContent = currentEvent.timeToInsight;
+            document.getElementById('aiAnalysis').textContent = currentEvent.analysis;
+            document.getElementById('suggestedQuestion').textContent = currentEvent.question;
+            
+            document.getElementById('sourceInfo').innerHTML = `
+                <div class="flex items-center space-x-2 mb-2">
+                    <div class="w-7 h-7 sber-gradient rounded-full flex items-center justify-center text-[10px] font-bold">${currentEvent.source.initials}</div>
+                    <div>
+                        <div class="font-semibold text-sm">${currentEvent.source.name}</div>
+                        <div class="text-[11px] text-sber-muted">${currentEvent.source.role}</div>
+                    </div>
+                </div>
+                <div class="bg-sber-card rounded-lg p-3 border border-sber-border text-xs text-gray-300 italic">"${currentEvent.source.message}"</div>
+                <div class="text-[11px] text-sber-muted mt-2">${currentEvent.source.channel} • ${currentEvent.source.time}</div>
+            `;
+            
+            document.getElementById('historyList').innerHTML = [
+                { time: 'Автоматически', text: 'Обнаружено отклонение в данных', icon: '📊' },
+                { time: '+2 сек', text: 'ИИ проанализировал переписку и документы', icon: '🧠' },
+                { time: '+5 сек', text: 'Найдена неочевидная причина', icon: '💡' },
+                { time: 'Сейчас', text: 'Готов вопрос для подтверждения', icon: '💬' }
+            ].map(h => `
+                <div class="flex items-start space-x-3 pb-2">
+                    <div class="text-lg">${h.icon}</div>
+                    <div class="flex-1">
+                        <p class="text-sm text-gray-200">${h.text}</p>
+                        <p class="text-[11px] text-sber-muted">${h.time}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            const btn = document.getElementById('sendQuestionBtn');
+            btn.innerHTML = '<svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>Отправить';
+            btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+
+        function renderKnowledgeGraph() {
+            if (!currentEvent) return;
+            const svg = document.getElementById('knowledgeGraph');
+            const nodes = currentEvent.graphNodes;
+            const edges = currentEvent.graphEdges;
+            let content = '';
+            
+            edges.forEach(edge => {
+                const from = nodes.find(n => n.id === edge.from);
+                const to = nodes.find(n => n.id === edge.to);
+                content += `
+                    <line class="connection-line" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="rgba(33, 160, 56, 0.4)" stroke-width="1.5"/>
+                    <text x="${(from.x + to.x) / 2}" y="${(from.y + to.y) / 2 - 6}" fill="#8A92A1" font-size="9" text-anchor="middle" font-family="Inter">${edge.label}</text>
+                `;
+            });
+            
+            const colors = { metric: '#FF5757', client: '#4D9FFF', person: '#2ED573', event: '#FFB84D' };
+            nodes.forEach(node => {
+                const c = colors[node.type];
+                content += `
+                    <g class="graph-node">
+                        <circle cx="${node.x}" cy="${node.y}" r="30" fill="${c}" opacity="0.1" stroke="${c}" stroke-width="1.5"/>
+                        <circle cx="${node.x}" cy="${node.y}" r="22" fill="${c}" opacity="0.2"/>
+                        <text x="${node.x}" y="${node.y + 4}" fill="white" font-size="10" text-anchor="middle" font-weight="600" font-family="Inter">${node.label}</text>
+                    </g>
+                `;
+            });
+            svg.innerHTML = content;
+        }
+
+        function updateGraphStats() {
+            document.getElementById('totalConnections').textContent = '34';
+            document.getElementById('confirmedConnections').textContent = '21';
+            document.getElementById('pendingConnections').textContent = '13';
+            document.getElementById('timeSaved').textContent = '128 ч';
+        }
+
+        function sendQuestion() {
+            if (questionSent) return;
+            questionSent = true;
+            const btn = document.getElementById('sendQuestionBtn');
+            btn.innerHTML = '<svg class="w-4 h-4 mr-2 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-opacity="0.3"/><path d="M12 2a10 10 0 0110 10"/></svg>Отправляем...';
+            btn.classList.add('opacity-60', 'cursor-not-allowed');
+            
+            setTimeout(() => {
+                btn.innerHTML = '✓ Отправлено';
+                setTimeout(() => {
+                    document.getElementById('responseSection').classList.remove('hidden');
+                    document.getElementById('responseAvatar').textContent = currentEvent.source.initials;
+                    document.getElementById('responseName').textContent = currentEvent.source.name;
+                    document.getElementById('responseText').textContent = currentEvent.response;
+                    document.getElementById('updateList').innerHTML = currentEvent.updates.map(u => `<li>• ${u}</li>`).join('');
+                    
+                    const conf = parseInt(document.getElementById('confirmedConnections').textContent) + 1;
+                    const pend = parseInt(document.getElementById('pendingConnections').textContent) - 1;
+                    document.getElementById('confirmedConnections').textContent = conf;
+                    document.getElementById('pendingConnections').textContent = pend;
+                }, 1500);
+            }, 1000);
+        }
+
+        function editQuestion() {
+            const q = document.getElementById('suggestedQuestion');
+            const newQ = prompt('Отредактируйте вопрос:', q.textContent);
+            if (newQ) q.textContent = newQ;
+        }
+
+        function openGuide() {
+            document.getElementById('guideModal').classList.remove('hidden');
+            currentGuideStep = 0;
+            updateGuideStep();
+        }
+        function closeGuide() { document.getElementById('guideModal').classList.add('hidden'); }
+        function nextGuideStep() {
+            if (currentGuideStep < 4) { currentGuideStep++; updateGuideStep(); }
+            else closeGuide();
+        }
+        function prevGuideStep() { if (currentGuideStep > 0) { currentGuideStep--; updateGuideStep(); } }
+        function updateGuideStep() {
+            document.querySelectorAll('.guide-step').forEach(s => s.classList.add('hidden'));
+            document.querySelector(`.guide-step[data-step="${currentGuideStep}"]`).classList.remove('hidden');
+            document.querySelectorAll('.step-indicator').forEach((ind, i) => {
+                ind.classList.remove('active', 'completed');
+                if (i === currentGuideStep) ind.classList.add('active');
+                else if (i < currentGuideStep) ind.classList.add('completed');
+            });
+            document.getElementById('prevStepBtn').classList.toggle('hidden', currentGuideStep === 0);
+            document.getElementById('nextStepBtn').textContent = currentGuideStep === 4 ? 'Завершить' : 'Далее →';
+        }
+
+        function openAnalytics() { document.getElementById('analyticsModal').classList.remove('hidden'); }
+        function closeAnalytics() { document.getElementById('analyticsModal').classList.add('hidden'); }
+
+        async function startDemo() {
+            if (demoRunning) return;
+            demoRunning = true;
+            selectEvent(2);
+            await sleep(3000);
+            sendQuestion();
+            await sleep(4000);
+            demoRunning = false;
+        }
+
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        init();
+    </script>
+</body>
+</html>
